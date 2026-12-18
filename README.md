@@ -6,8 +6,12 @@ Corre una vez al día con la fecha de envío y devuelve los recordatorios de ese
 
 ## Qué cuotas se recuerdan
 
+Solo las cuotas `pendiente`:
+
 - Las que vencen hoy o en los próximos 3 días: `"tipo": "por_vencer"`.
 - Las que llevan entre 1 y 30 días vencidas: `"tipo": "vencida"`.
+
+Las cuotas `en_proceso` (cargo automático que el banco todavía no resuelve), `pagada` y `anulada` no se recuerdan. Si el banco rechaza el cargo, la cuota vuelve a `pendiente` y el recordatorio trae su `motivo_rechazo` (`null` si nunca fue rechazada), para que el correo lo mencione.
 
 Cada colegio de la red es una cuenta distinta en Toku, con su propio remitente y su propio link de pago.
 
