@@ -2,7 +2,23 @@
 
 Este servicio arma la lista de recordatorios de pago que les llegan por correo a los apoderados de Colegios Cordillera Azul, una red de cuatro colegios en Santiago (La Florida, Ñuñoa, Maipú y Puente Alto) que cobra sus mensualidades con Toku.
 
-Corre una vez al día con la fecha de envío y devuelve los recordatorios de ese día. Cada uno dice a quién va (apoderado y correo), por qué alumno y qué cuota (periodo, monto y vencimiento), desde qué colegio sale (remitente y link de pago) y si la cuota está por vencer o vencida. Los correos los manda otro servicio.
+Corre una vez al día con la fecha de envío y devuelve los recordatorios de ese día. Sale **un recordatorio por apoderado y colegio**: dice a quién va (apoderado y correo), desde qué colegio sale (remitente y link de pago) y trae la lista de `cuotas` que se le recuerdan. Cada cuota dice por qué alumno es, su periodo, monto y vencimiento, si está por vencer o vencida, y su motivo de rechazo si el banco rechazó el cargo. Así, un apoderado con dos hijos en el mismo colegio recibe un solo correo, y uno con hijos en dos colegios recibe uno de cada colegio. Los correos los manda otro servicio.
+
+```json
+{
+  "apoderado": "Rodrigo Soto",
+  "email": "rodrigo.soto@example.com",
+  "colegio": "Cordillera Azul La Florida",
+  "remitente": "Colegio Cordillera Azul La Florida",
+  "link_pago": "https://pagos.toku.example/cordillera-azul-la-florida",
+  "cuotas": [
+    {"cuota_id": 26, "alumno": "Lucas Soto", "periodo": "2026-12", "monto_clp": 185000,
+     "vencimiento": "2026-12-03", "motivo_rechazo": null, "tipo": "por_vencer"},
+    {"cuota_id": 25, "alumno": "Martina Soto", "periodo": "2026-12", "monto_clp": 185000,
+     "vencimiento": "2026-12-03", "motivo_rechazo": null, "tipo": "por_vencer"}
+  ]
+}
+```
 
 ## Qué cuotas se recuerdan
 

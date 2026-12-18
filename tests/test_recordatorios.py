@@ -13,7 +13,7 @@ def test_cuota_vencida_recibe_recordatorio(conn):
     recordatorios = de("Felipe Araya", recordatorios_para(conn, FECHA))
 
     assert len(recordatorios) == 1
-    assert recordatorios[0]["tipo"] == "vencida"
+    assert recordatorios[0]["cuotas"][0]["tipo"] == "vencida"
     assert recordatorios[0]["link_pago"] == "https://pagos.toku.example/cordillera-azul-puente-alto"
 
 
@@ -62,9 +62,10 @@ def test_cargo_rechazado_vuelve_a_recordarse_con_su_motivo(conn):
     recordatorios = de("Paula Muñoz", recordatorios_para(conn, LUNES))
 
     assert len(recordatorios) == 1
-    assert recordatorios[0]["cuota_id"] == 29
-    assert recordatorios[0]["tipo"] == "por_vencer"
-    assert recordatorios[0]["motivo_rechazo"] == "fondos insuficientes"
+    [cuota] = recordatorios[0]["cuotas"]
+    assert cuota["cuota_id"] == 29
+    assert cuota["tipo"] == "por_vencer"
+    assert cuota["motivo_rechazo"] == "fondos insuficientes"
 
 
 def test_cuota_rechazada_informa_motivo(conn):
@@ -72,11 +73,12 @@ def test_cuota_rechazada_informa_motivo(conn):
     recordatorios = de("Luis Vidal", recordatorios_para(conn, FECHA))
 
     assert len(recordatorios) == 1
-    assert recordatorios[0]["tipo"] == "vencida"
-    assert recordatorios[0]["motivo_rechazo"] == "fondos insuficientes"
+    [cuota] = recordatorios[0]["cuotas"]
+    assert cuota["tipo"] == "vencida"
+    assert cuota["motivo_rechazo"] == "fondos insuficientes"
 
 
 def test_cuota_sin_rechazo_no_trae_motivo(conn):
     recordatorios = de("Felipe Araya", recordatorios_para(conn, FECHA))
 
-    assert recordatorios[0]["motivo_rechazo"] is None
+    assert recordatorios[0]["cuotas"][0]["motivo_rechazo"] is None

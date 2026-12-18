@@ -7,13 +7,15 @@ AVISO_PREVIO = timedelta(days=3)
 ATRASO_MAXIMO = timedelta(days=30)
 
 CONSULTA = """
-    SELECT c.id AS cuota_id,
+    SELECT ap.id AS apoderado_id,
            ap.nombre AS apoderado,
            ap.email,
-           al.nombre AS alumno,
+           co.id AS colegio_id,
            co.nombre AS colegio,
            co.remitente,
            co.link_pago,
+           c.id AS cuota_id,
+           al.nombre AS alumno,
            c.periodo,
            c.monto_clp,
            c.vencimiento,
@@ -24,8 +26,10 @@ CONSULTA = """
       JOIN colegios co ON co.id = al.colegio_id
      WHERE c.estado = 'pendiente'
        AND c.vencimiento BETWEEN ? AND ?
-     ORDER BY ap.nombre, c.vencimiento, al.nombre
+     ORDER BY ap.nombre, co.nombre, c.vencimiento, al.nombre
 """
+
+CAMPOS_CUOTA = ("cuota_id", "alumno", "periodo", "monto_clp", "vencimiento", "motivo_rechazo")
 
 
 def recordatorios_para(conn: sqlite3.Connection, fecha: date) -> list[dict]:
@@ -35,9 +39,28 @@ def recordatorios_para(conn: sqlite3.Connection, fecha: date) -> list[dict]:
     Solo se recuerdan las cuotas `pendiente`. Las `en_proceso` tienen un cargo
     automático que el banco aún no resuelve; si lo rechaza, la cuota vuelve a
     `pendiente` con su `motivo_rechazo`, que va en el recordatorio. Las
-    `pagada` y `anulada` no se cobran."""
+    `pagada` y `anulada` no se cobran.
+
+    Sale un recordatorio por apoderado y colegio, con todas sus cuotas: un
+    apoderado con varios hijos en el mismo colegio recibe un solo correo, y uno
+    con hijos en colegios distintos recibe uno por colegio, cada uno con su
+    remitente y su link de pago."""
     filas = conn.execute(CONSULTA, (fecha - ATRASO_MAXIMO, fecha + AVISO_PREVIO))
-    return [
-        {**dict(fila), "tipo": "por_vencer" if fila["vencimiento"] >= fecha else "vencida"}
-        for fila in filas
-    ]
+    recordatorios: dict[tuple[int, int], dict] = {}
+    for fila in filas:
+        recordatorio = recordatorios.setdefault(
+            (fila["apoderado_id"], fila["colegio_id"]),
+            {
+                "apoderado": fila["apoderado"],
+                "email": fila["email"],
+                "colegio": fila["colegio"],
+                "remitente": fila["remitente"],
+                "link_pago": fila["link_pago"],
+                "cuotas": [],
+            },
+        )
+        recordatorio["cuotas"].append({
+            **{campo: fila[campo] for campo in CAMPOS_CUOTA},
+            "tipo": "por_vencer" if fila["vencimiento"] >= fecha else "vencida",
+        })
+    return list(recordatorios.values())
